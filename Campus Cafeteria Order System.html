@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Campus Cafeteria</title>
+<style>
+:root{--bg:#faf6f0;--card:#fff;--text:#2b2118;--muted:#7a6b5d;--accent:#d9622b;--accent-d:#b84d1c;--line:#eadfd2;--ok:#2e7d4f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1713;--card:#272019;--text:#f3ebe2;--muted:#b3a393;--accent:#f08a54;--accent-d:#ff9d6c;--line:#3a3027;--ok:#6cc58d;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Georgia,'Times New Roman',serif}
+button{font-family:inherit;cursor:pointer}
+header{padding:20px 16px 8px;max-width:1100px;margin:auto}
+h1{margin:0;font-size:1.8rem}
+header p{margin:4px 0 0;color:var(--muted)}
+.wrap{max-width:1100px;margin:auto;padding:8px 16px 40px;display:grid;grid-template-columns:1fr 340px;gap:20px}
+@media(max-width:800px){.wrap{grid-template-columns:1fr}}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.tab{border:1px solid var(--line);background:var(--card);color:var(--text);padding:7px 14px;border-radius:20px;font-size:.95rem}
+.tab.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;text-align:center;display:flex;flex-direction:column;gap:6px}
+.emoji{font-size:2.4rem}
+.item h3{margin:0;font-size:1rem}
+.price{color:var(--muted)}
+.add{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:8px;margin-top:auto}
+.add:hover{background:var(--accent-d)}
+.qty{display:flex;align-items:center;justify-content:center;gap:10px}
+.qty button{width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:1.1rem}
+.cart{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;align-self:start;position:sticky;top:12px}
+.cart h2{margin:0 0 10px;font-size:1.2rem}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.row small{color:var(--muted);display:block}
+.rm{border:0;background:none;color:#c0392b;font-size:.85rem}
+.empty{color:var(--muted);padding:12px 0}
+.sum{display:flex;justify-content:space-between;padding:4px 0}
+.total{font-weight:bold;font-size:1.15rem;border-top:2px solid var(--line);margin-top:6px;padding-top:8px}
+.place{width:100%;margin-top:12px;background:var(--ok);color:#fff;border:0;border-radius:8px;padding:11px;font-size:1rem}
+.place:disabled{opacity:.4;cursor:not-allowed}
+.clear{width:100%;margin-top:8px;background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:8px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal.show{display:flex}
+.box{background:var(--card);border-radius:14px;padding:22px;max-width:380px;width:100%;max-height:90vh;overflow:auto}
+.box h2{margin-top:0}
+.ok{color:var(--ok)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🍴 Campus Cafeteria</h1>
+  <p>Pick your items, check your total, skip the queue.</p>
+</header>
+
+<div class="wrap">
+  <main>
+    <div class="tabs" id="tabs"></div>
+    <div class="grid" id="menu"></div>
+  </main>
+
+  <aside class="cart">
+    <h2>Your Cart</h2>
+    <div id="cartItems"></div>
+    <div class="sum"><span>Subtotal</span><span id="sub">₹0</span></div>
+    <div class="sum"><span>GST (5%)</span><span id="tax">₹0</span></div>
+    <div class="sum total"><span>Total</span><span id="total">₹0</span></div>
+    <button class="place" id="placeBtn" disabled>Place Order</button>
+    <button class="clear" id="clearBtn">Clear cart</button>
+  </aside>
+</div>
+
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+
+<script>
+const MENU = [
+  {id:1,name:"Samosa",price:15,cat:"Snacks",e:"🥟"},
+  {id:2,name:"Veg Sandwich",price:40,cat:"Snacks",e:"🥪"},
+  {id:3,name:"French Fries",price:50,cat:"Snacks",e:"🍟"},
+  {id:4,name:"Rajma Chawal",price:70,cat:"Meals",e:"🍛"},
+  {id:5,name:"Chole Bhature",price:60,cat:"Meals",e:"🫓"},
+  {id:6,name:"Veg Burger",price:55,cat:"Meals",e:"🍔"},
+  {id:7,name:"Masala Chai",price:12,cat:"Drinks",e:"☕"},
+  {id:8,name:"Cold Coffee",price:45,cat:"Drinks",e:"🥤"},
+  {id:9,name:"Lassi",price:35,cat:"Drinks",e:"🥛"},
+  {id:10,name:"Gulab Jamun",price:30,cat:"Desserts",e:"🍮"},
+  {id:11,name:"Ice Cream",price:25,cat:"Desserts",e:"🍨"}
+];
+const CATS = ["All","Snacks","Meals","Drinks","Desserts"];
+let cat = "All";
+let cart = {}; // id -> qty
+
+const $ = id => document.getElementById(id);
+const money = n => "₹" + n.toFixed(n % 1 ? 2 : 0);
+
+function renderTabs(){
+  $("tabs").innerHTML = CATS.map(c =>
+    `<button class="tab ${c===cat?'active':''}" data-cat="${c}">${c}</button>`).join("");
+}
+
+function renderMenu(){
+  const items = MENU.filter(i => cat==="All" || i.cat===cat);
+  $("menu").innerHTML = items.map(i => {
+    const q = cart[i.id] || 0;
+    const ctrl = q
+      ? `<div class="qty"><button data-dec="${i.id}">−</button><b>${q}</b><button data-inc="${i.id}">+</button></div>`
+      : `<button class="add" data-inc="${i.id}">Add</button>`;
+    return `<div class="item"><div class="emoji">${i.e}</div><h3>${i.name}</h3><div class="price">${money(i.price)}</div>${ctrl}</div>`;
+  }).join("");
+}
+
+function totals(){
+  const sub = MENU.reduce((s,i) => s + i.price*(cart[i.id]||0), 0);
+  const tax = sub*0.05;
+  return {sub, tax, total: sub+tax};
+}
+
+function renderCart(){
+  const ids = Object.keys(cart);
+  $("cartItems").innerHTML = ids.length ? ids.map(id => {
+    const i = MENU.find(m => m.id==id), q = cart[id];
+    return `<div class="row"><div>${i.e} ${i.name}<small>${q} × ${money(i.price)} = ${money(q*i.price)}</small></div>
+      <div class="qty"><button data-dec="${id}">−</button><b>${q}</b><button data-inc="${id}">+</button>
+      <button class="rm" data-rm="${id}">Remove</button></div></div>`;
+  }).join("") : `<div class="empty">Your cart is empty.</div>`;
+  const t = totals();
+  $("sub").textContent = money(t.sub);
+  $("tax").textContent = money(t.tax);
+  $("total").textContent = money(t.total);
+  $("placeBtn").disabled = !ids.length;
+}
+
+function refresh(){ renderMenu(); renderCart(); }
+
+document.addEventListener("click", e => {
+  const d = e.target.dataset;
+  if(d.cat){ cat = d.cat; renderTabs(); renderMenu(); }
+  if(d.inc){ cart[d.inc] = (cart[d.inc]||0)+1; refresh(); }
+  if(d.dec){ if(--cart[d.dec] <= 0) delete cart[d.dec]; refresh(); }
+  if(d.rm){ delete cart[d.rm]; refresh(); }
+});
+
+$("clearBtn").onclick = () => { cart = {}; refresh(); };
+
+$("placeBtn").onclick = () => {
+  const t = totals();
+  const lines = Object.keys(cart).map(id => {
+    const i = MENU.find(m => m.id==id);
+    return `<div class="sum"><span>${i.name} × ${cart[id]}</span><span>${money(i.price*cart[id])}</span></div>`;
+  }).join("");
+  $("modalBox").innerHTML = `<h2>Order Summary</h2>${lines}
+    <div class="sum"><span>Subtotal</span><span>${money(t.sub)}</span></div>
+    <div class="sum"><span>GST (5%)</span><span>${money(t.tax)}</span></div>
+    <div class="sum total"><span>Total</span><span>${money(t.total)}</span></div>
+    <button class="place" id="confirmBtn">Confirm Order</button>
+    <button class="clear" id="cancelBtn">Back</button>`;
+  $("modal").classList.add("show");
+  $("cancelBtn").onclick = () => $("modal").classList.remove("show");
+  $("confirmBtn").onclick = () => {
+    const no = "ORD-" + Math.floor(1000 + Math.random()*9000);
+    $("modalBox").innerHTML = `<h2 class="ok">✅ Order Confirmed!</h2>
+      <p>Your order number is <b>${no}</b>.</p>
+      <p>Amount to pay at counter: <b>${money(t.total)}</b></p>
+      <p style="color:var(--muted)">Estimated time: 10 minutes. (This is a simulated order.)</p>
+      <button class="place" id="doneBtn">Done</button>`;
+    $("doneBtn").onclick = () => { cart = {}; $("modal").classList.remove("show"); refresh(); };
+  };
+};
+
+renderTabs(); refresh();
+</script>
+</body>
+</html>
